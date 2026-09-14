@@ -27,7 +27,7 @@ Prediction results of seven SOTA COD techniques and AINet, evaluated on example 
 
 ## Mango Dataset - Results
 
-Experimental results for SOTA COD techniques and AINet on the Mango dataset. The best three performing results are highlighted in red (first), blue (second), and green (third).
+Experimental results for SOTA COD techniques and AINet on the Mango dataset. The three best-performing results are highlighted in red (first), blue (second), and green (third).
 
 <img src="Figures/AINet_Mango.PNG" alt="benchmark" width="60%"/>
 
@@ -40,13 +40,13 @@ Prediction results of seven SOTA COD techniques and AINet, evaluated on example 
 <br>
 
 ## CODE
-Code for training and testing available at Kaggle: https://www.kaggle.com/code/hvelesaca/ainet 
+Code for training and testing is available on Kaggle: https://www.kaggle.com/code/hvelesaca/ainet 
 
-The more qualitative mask results of AINet on Cotton Bollworm, Mango, and three benchmarks (CAMO, NC4K, COD10K) datasets are available in the folder [results](results).
+The more qualitative mask results of AINet on Cotton Bollworm, Mango, and three benchmark datasets (CAMO, NC4K, COD10 K) are available in the folder [results](results).
 
-The pretrained model is stored in Kaggle. After downloading, please put it in the pretrained_pvt folder.
+The pretrained model is stored on Kaggle. After downloading, please put it in the pretrained_pvt folder.
 
-Our well-trained models for Coton Bollworm, Mango, and Benchmark datasets are stored in Kaggle, which should be moved into the 'model_pth'. 
+Our well-trained models for Coton Bollworm, Mango, and Benchmark datasets are stored on Kaggle and should be moved into the 'model_pth'. 
 
 
 ## Citation
