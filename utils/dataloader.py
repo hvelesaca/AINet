@@ -47,50 +47,106 @@ class CODataset(data.Dataset):
 
     def preprocess_and_resize(self):
         """
-        Preprocesa y redimensiona las imágenes UNA SOLA VEZ al inicializar
+        Redimensiona todas las muestras de entrenamiento UNA SOLA VEZ
+        al inicializar el dataset.
+
+        Tamaño almacenado:
+        - RGB:     (trainsize, trainsize, 3)
+        - GT:      (trainsize, trainsize)
+
+        Los archivos originales en disco no se modifican.
         """
-        #print(f"\n🔧 PREPROCESANDO IMÁGENES (una sola vez):")
+        if not isinstance(self.trainsize, int) or self.trainsize <= 0:
+            raise ValueError("trainsize debe ser un entero positivo.")
+
+        if not (
+            len(self.images) == len(self.gts)
+        ):
+            raise ValueError(
+                "Las carpetas deben contener la misma cantidad de archivos. "
+                f"RGB: {len(self.images)}, "
+                f"GT: {len(self.gts)}. "
+                "Se detiene la carga para evitar omitir muestras."
+            )
+
+        if not self.images:
+            raise ValueError("No se encontraron imágenes de entrenamiento.")
 
         self.processed_data = []
+        target_size = (self.trainsize, self.trainsize)
         resized_count = 0
-        error_count = 0
 
-        for img_path, gt_path in zip(self.images, self.gts):
+        print(
+            f"\n📏 Preprocesando todo el dataset a "
+            f"{self.trainsize}x{self.trainsize}..."
+        )
+
+        for img_path, gt_path in zip(
+            self.images, self.gts
+        ):
             try:
-                # Cargar imagen y máscara
-                image = Image.open(img_path).convert('RGB')
-                gt = Image.open(gt_path).convert('L')
+                with Image.open(img_path) as img:
+                    image = img.convert("RGB")
 
-                # Verificar si necesitan resize
-                if image.size != gt.size:
+                with Image.open(gt_path) as img:
+                    gt = img.convert("L")
+
+                # Contar muestras donde al menos un tamaño cambia.
+                if (
+                    image.size != target_size
+                    or gt.size != target_size
+                ):
                     resized_count += 1
-                    target_size = image.size  # Usar tamaño de la imagen como referencia
-                    print(f"   📏 Redimensionando {os.path.basename(gt_path)}: {gt.size} → {target_size}")
 
-                    # Resize de la máscara usando interpolación bicúbica
-                    gt = gt.resize(target_size, Image.BICUBIC)
+                # Resize directo al tamaño de entrenamiento para los tres.
+                image = image.resize(target_size, Image.BICUBIC)
 
-                # Convertir a numpy arrays y guardar
+                # NEAREST conserva los valores existentes de la máscara.
+                gt = gt.resize(target_size, Image.NEAREST)
+
                 image_np = np.array(image)
                 gt_np = np.array(gt)
 
-                self.processed_data.append((image_np, gt_np))
+                # Verificación antes de almacenar cada muestra.
+                if (
+                    image_np.shape != (
+                        self.trainsize, self.trainsize, 3
+                    )
+                    or gt_np.shape != (
+                        self.trainsize, self.trainsize
+                    )
+                ):
+                    raise ValueError(
+                        "Dimensiones inesperadas después del resize: "
+                        f"RGB={image_np.shape}, "
+                        f"GT={gt_np.shape}"
+                    )
+
+                self.processed_data.append(
+                    (image_np, gt_np)
+                )
 
             except Exception as e:
-                error_count += 1
-                print(f"   ❌ Error procesando {os.path.basename(img_path)}: {str(e)}")
+                raise RuntimeError(
+                    "No se pudo completar el preprocesamiento del dataset.\n"
+                    f"RGB: {img_path}\n"
+                    f"GT: {gt_path}"
+                ) from e
 
-        print(f"\n📈 RESUMEN DEL PREPROCESAMIENTO:")
-        print(f"   • Pares procesados: {len(self.processed_data)}")
-        print(f"   • Máscaras redimensionadas: {resized_count}")
-        print(f"   • Errores encontrados: {error_count}")
-        print(f"   • ✅ Todas las imágenes están listas para augmentación")
+        print("\n📈 RESUMEN DEL PREPROCESAMIENTO:")
+        print(f" • Muestras procesadas: {len(self.processed_data)}")
+        print(f" • Muestras con cambio de tamaño: {resized_count}")
+        print(
+            f" • Tamaño almacenado para RGB y GT: "
+            f"{self.trainsize}x{self.trainsize}"
+        )
+        print(" • ✅ Resize completado una sola vez al inicializar")
 
     def get_transforms(self):
         if self.augmentations:
             print('\n🎨 CONFIGURANDO AUGMENTACIONES AVANZADAS:')
             transform = A.Compose([
-                A.Resize(self.trainsize, self.trainsize),
+                #A.Resize(self.trainsize, self.trainsize),
                 A.HorizontalFlip(p=0.5),
                 A.VerticalFlip(p=0.5),
                 A.RandomRotate90(p=0.5),
@@ -130,7 +186,7 @@ class CODataset(data.Dataset):
         else:
             print('\n➡️  CONFIGURANDO TRANSFORMACIONES BÁSICAS:')
             transform = A.Compose([
-                A.Resize(self.trainsize, self.trainsize),
+                #A.Resize(self.trainsize, self.trainsize),
                 A.Normalize(
                     mean=(0.485, 0.456, 0.406),
                     std=(0.229, 0.224, 0.225)
