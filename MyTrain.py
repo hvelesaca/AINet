@@ -77,8 +77,8 @@ def val(model, epoch, save_path, writer):
             image = image.cuda()
 
             res, res1 = model(image)
-            combined_res = res[1] + res[-1] + res1 
-
+            combined_res = sum(res) + res1
+            
             # eval Dice
             res = F.interpolate(combined_res, size=gt.shape[-2:], mode='bilinear', align_corners=False) # Usar gt.shape[-2:] para obtener H, W
             #res = F.upsample(combined_res, size=gt.shape, mode='bilinear', align_corners=False)
